@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Aai’s menu helper</title>
+<meta name="claude:search" content="A meal picker for home cooking. Choose breakfast, lunch, dinner, or snacks, filter by veg, egg, chicken or what is in the kitchen, or let it suggest a dish, each with an ingredient list and short recipe. Turmeric yellow header, large buttons, Maharashtrian and everyday Indian food.">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Mukta:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f2f6ef;--card:#fff;--ink:#1d2a20;--soft:#546257;--line:#cbd7c5;--sun:#f5b80c;--sunink:#2a1e00;--on:#1f6b3b;--onink:#fff;--mark:#ffedb0;--v:#1f7a3d;--e:#9a6200;--c:#a8321c;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#131a15;--card:#1d2720;--ink:#edf3ea;--soft:#aab8ad;--line:#38473c;--sun:#d9a20a;--on:#7fd39a;--onink:#0d2414;--mark:#57480f;--v:#6fd08c;--e:#f0b94a;--c:#ff8a70}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#131a15;--card:#1d2720;--ink:#edf3ea;--soft:#aab8ad;--line:#38473c;--sun:#d9a20a;--on:#7fd39a;--onink:#0d2414;--mark:#57480f;--v:#6fd08c;--e:#f0b94a;--c:#ff8a70}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Mukta,system-ui,sans-serif}
+header{background:var(--sun);color:var(--sunink);padding:24px 16px 28px;border-radius:0 0 50% 50%/0 0 28px 28px;text-align:center}
+h1,h2,summary,.big{font-family:'Baloo 2',system-ui,sans-serif}
+h1{font-size:clamp(1.7rem,7vw,2.5rem);line-height:1.15;margin:0}
+main{max-width:680px;margin:auto;padding:8px 16px 32px}
+h2,summary{font-size:1.2rem;font-weight:600;margin:20px 0 8px}
+summary{cursor:pointer}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+button{font:600 1rem Mukta,system-ui,sans-serif;min-height:44px;padding:8px 15px;border-radius:99px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button[aria-pressed="true"]{background:var(--on);border-color:var(--on);color:var(--onink)}
+button:focus-visible,summary:focus-visible{outline:3px solid var(--c);outline-offset:2px}
+#plate,#pickbox:not(:empty){background:var(--card);border:6px double var(--sun);border-radius:24px;padding:4px 14px 14px;margin-top:14px}
+#pick{width:100%;margin-top:18px;min-height:56px;font-size:1.2rem;background:var(--sun);border-color:var(--sun);color:var(--sunink)}
+.dish{display:flex;gap:12px;align-items:center;padding:13px 0;border-bottom:1px solid var(--line)}
+.dish div{flex:1;min-width:0}
+.big{font-size:1.2rem;font-weight:600;line-height:1.3}
+small{color:var(--soft);font-size:.92rem}
+mark{background:var(--mark);color:var(--ink);border-radius:4px;padding:0 3px}
+.m{width:18px;height:18px;border:2px solid;display:grid;place-items:center;flex:none}
+.m::after{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.v{color:var(--v)}.e{color:var(--e)}.c{color:var(--c)}
+.way{display:block;width:100%;min-height:80px;margin-top:12px;font-size:1.3rem;border:2px solid var(--on);border-radius:20px}
+#flow{margin-top:14px}
+.dish{align-items:flex-start}
+.dish summary{font-size:1.05rem;margin:4px 0 0;padding:6px 0;color:var(--on)}
+.dish details p{margin:6px 0}
+</style>
+</head>
+<body>
+<header><h1>Aai, what can you make today?</h1></header>
+<main>
+<div id="first"><h2>What are you making?</h2>
+<button class="way big" data-a="meal" data-v="b">Breakfast</button>
+<button class="way big" data-a="meal" data-v="l">Lunch</button>
+<button class="way big" data-a="meal" data-v="d">Dinner</button>
+<button class="way big" data-a="meal" data-v="s">Snacks</button></div>
+<div id="start" hidden><p><button data-a="meal" data-v="">Back</button></p><h2>How do you want to choose?</h2>
+<button class="way big" data-a="mode" data-v="kitchen">By ingredients at home</button>
+<button class="way big" data-a="mode" data-v="own">By my own choice</button></div>
+<div id="flow" hidden>
+<button data-a="mode" data-v="">Back</button>
+<h2 id="crumb"></h2>
+<div id="kbox"><h2>Tap what you have at home</h2><div class="row" id="have"></div></div>
+<div id="opts"><div id="tbox"><h2>Which type?</h2><div class="row" id="types"></div></div></div>
+<div id="results">
+<button id="pick" class="big" data-a="pick" data-v="">Pick a dish for me</button>
+<div id="pickbox" aria-live="polite"></div>
+<h2 id="count" aria-live="polite"></h2>
+<div id="list"></div>
+</div></div>
+<section id="plate"><h2>Today’s menu</h2><div class="row" id="today"></div></section>
+</main>
+<script>
+const D=`Medu vada sambar with coconut chutney|b|v|Urad dal,Toor dal
+Boiled egg and moong salad|b|e|Eggs,Moong / sprouts
+Palak and dates smoothie|b|v|Palak,Dates
+Muesli|bd|v|Muesli,Milk
+Boiled sprouts and egg|b|e|Moong / sprouts,Eggs
+Upma with coconut chutney|b|v|Rava
+Pohe|b|v|Poha
+Tukde|b|v|Wheat flour / chapati
+Uttapa or dosa with fresh coconut chutney|b|v|Dosa batter
+Chicken gravy|l|c|Chicken
+Chicken masala|l|c|Chicken
+Chicken biryani|l|c|Chicken,Rice
+Chicken fry|l|c|Chicken
+Chicken sandwich|l|c|Chicken,Bread
+Anda curry|l|e|Eggs
+Unda bhurji|l|e|Eggs
+Chole with puri|l|v|Chana / chole,Wheat flour / chapati
+Chana masala|l|v|Chana / chole
+Rajma masala|l|v|Rajma
+Soya bean masala|l|v|Soya
+Paneer masala|l|v|Paneer
+Vangyachi bhaji|l|v|Brinjal
+Valyachya shengchi bhaji|l|v|Val beans
+Methi dry|l|v|Methi
+Mix dal|l|v|Toor dal,Moong / sprouts
+Bajar amti|l|v|Toor dal
+Ghatta kadhi|l|v|Besan,Curd
+Kerala rice and curd|l|v|Rice,Curd
+Pulav with bundi raita|l|v|Rice,Curd,Besan
+Pithla bhat|ld|v|Besan,Rice
+Chicken shawarma|d|c|Chicken,Wheat flour / chapati
+Chicken fried rice|d|c|Chicken,Rice
+Egg fried rice|d|e|Eggs,Rice
+Omelette|d|e|Eggs
+Kadhi bhat|d|v|Curd,Besan,Rice
+Kadhi kalvan poi|d|v|Curd,Besan
+Fruit custard|s|v|Milk,Fruits
+Cookies|s|v|Wheat flour / chapati
+Shrikhand|s|v|Curd
+Kankecha shira|s|v|Wheat flour / chapati
+Palmpuri|s|v|Wheat flour / chapati
+Fruit milkshake|s|v|Milk,Fruits
+Dates milkshake|s|v|Milk,Dates
+Oreo chocolate milkshake|s|v|Milk,Oreo / chocolate
+Khobrachi chutney|s|v|Coconut
+Shengdana chutney|s|v|Peanuts
+Lasna chi chutney|s|v|Garlic`.split('\n').map(l=>{const[n,m,t,i]=l.split('|');return{n,m,t,i:i.split(',')}});
+const MEALS={b:'Breakfast',l:'Lunch',d:'Dinner',s:'Snacks'};
+const TYPES={all:'Any',v:'Veg',e:'Egg',c:'Chicken'};
+const ING=[...new Set(D.flatMap(d=>d.i))].sort();
+const h=new Date().getHours(),day=new Date().toDateString(),now=h<11?'b':h<16?'l':'d';
+let mode='',meal='',type='all',have=new Set(),pick=null,today=[];
+try{const s=JSON.parse(localStorage.getItem('menu'));if(s&&s.day===day)today=s.items.filter(n=>D.some(d=>d.n===n))}catch(e){}
+const $=id=>document.getElementById(id);
+const btn=(a,v,text,on)=>`<button data-a="${a}" data-v="${v}"${on===undefined?'':` aria-pressed="${on}"`}>${text}</button>`;
+const R=Object.fromEntries(`Medu vada sambar with coconut chutney|1 cup urad dal, ½ cup toor dal, mixed vegetables, sambar masala, tamarind, coconut chutney, oil|Soak urad dal 4 hours, grind thick with little water, add salt and whisk. Shape rings and deep fry. Pressure cook toor dal, boil with vegetables, tamarind and masala, then add tadka.
+Boiled egg and moong salad|3 eggs, 1 cup sprouted moong, onion, tomato, cucumber, lemon, chaat masala|Boil eggs 10 minutes. Steam moong 5 minutes. Toss with chopped vegetables, lemon and masala. Top with egg.
+Palak and dates smoothie|1 cup palak, 4 dates, 1 cup milk or curd, 1 banana (optional)|Wash palak well. Soak seeded dates 10 minutes. Blend everything until smooth.
+Muesli|1 cup muesli, 1 cup milk, fruit, nuts|Pour milk over muesli. Rest 5 minutes and top with fruit and nuts.
+Boiled sprouts and egg|1½ cups sprouts, 3 eggs, salt, pepper, lemon|Boil eggs 10 minutes. Steam sprouts 8 minutes. Season and serve together.
+Upma with coconut chutney|1 cup rava, onion, green chilli, mustard seeds, curry leaves, 2 cups hot water, oil, coconut chutney|Roast rava. Make tadka, fry onion and chilli. Add water and salt, stir in rava, cover 3 minutes.
+Pohe|2 cups thick poha, onion, peanuts, green chilli, turmeric, mustard seeds, lemon, coriander|Rinse and drain poha. Fry peanuts, then tadka, onion and chilli. Add turmeric, poha, salt and sugar. Steam 3 minutes. Add lemon.
+Tukde|3 leftover chapatis, onion, green chilli, mustard seeds, turmeric, lemon|Tear chapatis into small pieces. Make tadka with onion and chilli. Add pieces, salt and a sprinkle of water. Cover 3 minutes.
+Uttapa or dosa with fresh coconut chutney|3 cups dosa batter, onion, tomato, coriander, oil, coconut chutney|Heat tawa and spread batter. For uttapa keep it thick and add toppings. Cook with oil, flip if thick.
+Chicken gravy|500 g chicken, 2 onions, 2 tomatoes, ginger-garlic paste, curd, turmeric, chilli, garam masala, oil|Marinate chicken in curd and spices 30 minutes. Fry onion, paste and tomato. Add chicken and water. Simmer until cooked through with no pink.
+Chicken masala|500 g chicken, 3 onions, tomato, ginger-garlic paste, dry coconut, chicken masala, oil|Roast and grind onion with coconut. Fry with paste, tomato and masala. Add chicken, cover and cook until no pink remains.
+Chicken biryani|500 g chicken, 2 cups basmati rice, curd, fried onion, ginger-garlic paste, biryani masala, mint, ghee|Marinate chicken 1 hour. Cook rice until 70% done. Cook chicken halfway, layer rice on top, cover and cook on low 25 minutes. Check chicken is cooked through.
+Chicken fry|500 g chicken, ginger-garlic paste, chilli, turmeric, lemon, oil|Marinate 30 minutes. Fry on medium, covered at first, until cooked through, then brown.
+Chicken sandwich|200 g boneless chicken, 4 bread slices, onion, mayonnaise or curd, pepper, butter|Boil chicken fully with salt and shred. Mix with onion, mayo and pepper. Fill bread and toast with butter.
+Anda curry|4 eggs, 2 onions, tomato, ginger-garlic paste, turmeric, chilli, garam masala, oil|Boil and peel eggs. Fry onion, paste, tomato and spices. Add water, then eggs. Simmer 8 minutes.
+Unda bhurji|4 eggs, onion, tomato, green chilli, turmeric, coriander, oil|Fry onion, chilli and tomato. Add turmeric and beaten eggs. Stir until set.
+Chole with puri|1 cup chickpeas, onion, tomato, ginger-garlic paste, chole masala, 2 cups wheat flour, oil|Soak chickpeas overnight and pressure cook. Fry masala and simmer chickpeas 15 minutes. Knead stiff dough, roll puris and deep fry.
+Chana masala|1 cup chana, onion, tomato, ginger-garlic paste, chana masala, coriander|Soak overnight and pressure cook. Fry onion, paste, tomato and masala. Add chana and simmer 15 minutes.
+Rajma masala|1 cup rajma, 2 onions, 2 tomatoes, ginger-garlic paste, rajma masala|Soak overnight. Pressure cook until fully soft. Simmer in the fried onion-tomato masala 20 minutes.
+Soya bean masala|1½ cups soya chunks, onion, tomato, ginger-garlic paste, garam masala|Soak chunks in hot water 10 minutes and squeeze. Fry masala, add chunks and water, simmer 12 minutes. For whole soya beans, soak overnight and pressure cook well.
+Paneer masala|250 g paneer, 2 onions, 2 tomatoes, ginger-garlic paste, cashews, garam masala, cream|Fry onion, tomato and cashews, then grind. Cook the paste with spices, add paneer and cream, simmer 5 minutes.
+Vangyachi bhaji|4 small brinjals, onion, peanut powder, goda masala, chilli, jaggery, oil|Make tadka, fry onion, add cut brinjal and masalas. Cover and cook soft. Add peanut powder and jaggery.
+Valyachya shengchi bhaji|250 g val beans, onion, garlic, goda masala, coconut|String and chop beans. Fry garlic and onion, add beans, masala and little water. Cover until soft and add coconut.
+Methi dry|1 bunch methi, onion, 6 garlic cloves, green chilli, oil|Wash and chop methi. Fry garlic, chilli and onion. Add methi and salt and cook uncovered until dry.
+Mix dal|¼ cup each toor, moong, masoor and chana dal, onion, tomato, garlic, turmeric, cumin|Pressure cook dals with turmeric. Make garlic-cumin tadka with onion and tomato. Add dal and boil.
+Bajar amti|1 cup mixed or toor dal, onion, dry coconut, garlic, kala masala, coriander|Cook dal. Roast and grind onion, coconut and garlic. Fry with kala masala, add dal and water, boil well.
+Ghatta kadhi|1 cup besan, 2 cups curd, ginger, green chilli, mustard, cumin, curry leaves|Make stiff besan dough with spices, roll into logs, boil 10 minutes and slice. Whisk curd with 1 tbsp besan and water, add tadka, simmer, add pieces.
+Kerala rice and curd|1 cup Kerala red rice, 1 cup curd, salt, curry leaves|Cook rice in plenty of water until soft and drain. Serve with salted curd and curry leaf tadka.
+Pulav with bundi raita|1½ cups rice, mixed vegetables, whole spices, ghee, 1 cup curd, ½ cup boondi|Fry spices and vegetables in ghee, add rice and 3 cups water, cook covered. Mix boondi into whisked curd with salt and cumin.
+Pithla bhat|1 cup besan, onion, garlic, green chilli, mustard, turmeric, 1 cup rice|Cook rice. Fry garlic, chilli and onion. Add 2½ cups water and salt, whisk in besan without lumps, cover 5 minutes.
+Chicken shawarma|300 g boneless chicken, curd, lemon, garlic, cumin, chilli, rotis or pita, onion, cucumber|Marinate sliced chicken 1 hour. Pan fry until cooked through. Roll in roti with salad and garlic curd.
+Chicken fried rice|2 cups cold cooked rice, 200 g boneless chicken, carrot, beans, spring onion, soy sauce, pepper|Cook small chicken pieces fully. Toss vegetables on high, add rice, sauce and chicken.
+Egg fried rice|2 cups cold cooked rice, 3 eggs, carrot, spring onion, soy sauce, pepper|Scramble eggs and set aside. Toss vegetables on high, add rice, sauce and eggs.
+Omelette|3 eggs, onion, green chilli, coriander, salt, oil|Beat everything. Pour on a hot oiled pan, cook both sides until set.
+Kadhi bhat|1 cup curd, 2 tbsp besan, ginger, green chilli, cumin, curry leaves, 1 cup rice|Cook rice. Whisk curd, besan and 2 cups water. Add tadka and simmer, stirring.
+Kadhi kalvan poi|Family recipe|I am not sure of this one, so please add your own method.
+Fruit custard|500 ml milk, 2 tbsp custard powder, 3 tbsp sugar, chopped fruit|Mix powder in a little cold milk. Boil the rest with sugar, stir in paste until thick. Chill and add fruit.
+Cookies|1 cup flour, ½ cup butter, ⅓ cup powdered sugar, pinch of baking powder|Cream butter and sugar, add flour. Shape and bake at 170°C for 15 minutes.
+Shrikhand|500 g curd, ½ cup powdered sugar, cardamom, saffron|Hang curd in cloth in the fridge 6 hours. Whisk with sugar and flavouring. Chill.
+Kankecha shira|1 cup wheat flour, ½ cup ghee, ¾ cup jaggery, 2 cups hot water, cardamom|Roast flour in ghee on low until golden. Add jaggery water carefully and stir until thick.
+Palmpuri|Family recipe|I am not sure of this one, so please add your own method.
+Fruit milkshake|2 cups cold milk, 1 cup fruit, sugar|Blend until smooth.
+Dates milkshake|2 cups milk, 6 seeded dates|Soak dates in warm milk 15 minutes, chill and blend.
+Oreo chocolate milkshake|2 cups cold milk, 6 Oreos, 1 tbsp chocolate syrup|Blend until smooth.
+Khobrachi chutney|1 cup fresh coconut, 2 green chillies, coriander, cumin, lemon|Grind with salt and little water.
+Shengdana chutney|1 cup peanuts, 5 garlic cloves, 1 tbsp chilli powder, cumin|Roast peanuts, cool and pound coarsely with the rest.
+Lasna chi chutney|15 garlic cloves, ¼ cup dry coconut, 2 tbsp chilli powder|Roast coconut lightly. Grind coarsely with garlic, chilli and salt.`.split('\n').map(l=>{const[n,i,s]=l.split('|');return[n,{i,s}]}));
+const opened=new Set();
+document.addEventListener('toggle',e=>{const n=e.target.dataset.n;if(n)e.target.open?opened.add(n):opened.delete(n)},true);
+const recipe=d=>`<details data-n="${d.n}"${opened.has(d.n)?' open':''}><summary>Ingredients and recipe</summary><p><b>Ingredients (about 2 people):</b> ${R[d.n]?.i||'Not added yet'}</p><p><b>Method:</b> ${R[d.n]?.s||'Not added yet'}</p></details>`;
+const card=(d,a)=>`<div class="dish"><span class="m ${d.t}" role="img" aria-label="${TYPES[d.t]}"></span><div><span class="big">${d.n}</span><br><small>${d.i.map(x=>have.has(x)?`<mark>${x}</mark>`:x).join(', ')}</small>${mode==='kitchen'?(missing(d).length?`<br><small class="c">Also need: ${missing(d).join(', ')}</small>`:'<br><small class="v">You have the main items</small>'):''}${recipe(d)}</div>${btn(a,d.n,today.includes(d.n)?'Added ✓':'Add',today.includes(d.n))}</div>`;
+const match=d=>d.i.filter(x=>have.has(x)).length;
+const shown=()=>D.filter(d=>d.m.includes(meal)&&(type==='all'||d.t===type)&&(mode!=='kitchen'||match(d))).sort((a,b)=>mode==='kitchen'?missing(a).length-missing(b).length||match(b)-match(a):0);
+const missing=d=>d.i.filter(x=>!have.has(x));
+function render(){
+const L=shown(),wait=mode==='kitchen'&&!have.size;
+$('first').hidden=!!meal;$('start').hidden=!meal||!!mode;$('crumb').textContent=MEALS[meal]||'';$('flow').hidden=!mode;$('kbox').hidden=mode!=='kitchen';$('tbox').hidden=mode!=='own';$('opts').hidden=$('results').hidden=wait;
+$('types').innerHTML=Object.entries(TYPES).map(([k,v])=>btn('type',k,v,k===type)).join('');
+$('have').innerHTML=[...new Set(D.filter(d=>d.m.includes(meal)).flatMap(d=>d.i))].sort().map(x=>btn('have',x,x,have.has(x))).join('')+(have.size?btn('clear','','Clear all'):'');
+$('today').innerHTML=today.length?today.map(n=>btn('add',n,n+' ✕')).join(''):'<small>Nothing yet. Tap “Add” on a dish.</small>';
+$('pickbox').innerHTML=pick?card(pick,'add'):'';
+$('count').textContent=L.length?`${L.length} ${L.length>1?'dishes':'dish'} to choose from`:'No dish matches';
+$('list').innerHTML=L.length?L.map(d=>card(d,'add')).join(''):btn('reset','','Show all types');
+}
+document.addEventListener('click',e=>{
+const b=e.target.closest('button[data-a]');if(!b)return;
+const{a,v}=b.dataset;
+if(a==='meal'){meal=v;mode='';pick=null;type='all';have.clear();scrollTo(0,0)}
+if(a==='type'){type=v;pick=null}
+if(a==='have'){have.has(v)?have.delete(v):have.add(v);pick=null}
+if(a==='clear'){have.clear();pick=null}
+if(a==='reset'){type='all'}
+if(a==='mode'){mode=v;pick=null;type='all';have.clear();scrollTo(0,0)}
+if(a==='pick'){const S=shown(),F=mode==='kitchen'?S.filter(d=>!missing(d).length):[],L=F.length?F:S,o=L.filter(d=>d!==pick),p=o.length?o:L;pick=p[Math.floor(Math.random()*p.length)]||null}
+if(a==='add'){today=today.includes(v)?today.filter(n=>n!==v):[...today,v];try{localStorage.setItem('menu',JSON.stringify({day,items:today}))}catch(e){}}
+render();
+const again=document.querySelector(`[data-a="${a}"][data-v="${v}"]`);if(again)again.focus({preventScroll:true});
+});
+render();
+</script>
+</body>
+</html>
