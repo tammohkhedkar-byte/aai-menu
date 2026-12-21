@@ -62,6 +62,11 @@ mark{background:var(--mark);color:var(--ink);border-radius:4px;padding:0 3px}
 <h2 id="count" aria-live="polite"></h2>
 <div id="list"></div>
 </div></div>
+<details id="week"><summary>Plan the week</summary>
+<div class="row"><button data-w="fill">Fill empty meals</button><button data-w="copy">Copy week</button><button data-w="pdf">Download PDF</button><button data-w="clear">Clear week</button></div>
+<p id="wmsg" aria-live="polite"></p>
+<textarea id="wtext" rows="8" readonly hidden></textarea>
+<div id="days"></div></details>
 <section id="plate"><h2>Today’s menu</h2><div class="row" id="today"></div></section>
 </main>
 <script>
@@ -105,7 +110,7 @@ Fruit custard|s|v|Milk,Fruits
 Cookies|s|v|Wheat flour / chapati
 Shrikhand|s|v|Curd
 Kankecha shira|s|v|Wheat flour / chapati
-Palmpuri|s|v|Wheat flour / chapati
+Pazham pori|s|v|Banana,Wheat flour / chapati
 Fruit milkshake|s|v|Milk,Fruits
 Dates milkshake|s|v|Milk,Dates
 Oreo chocolate milkshake|s|v|Milk,Oreo / chocolate
@@ -160,7 +165,7 @@ Fruit custard|500 ml milk, 2 tbsp custard powder, 3 tbsp sugar, chopped fruit|Mi
 Cookies|1 cup flour, ½ cup butter, ⅓ cup powdered sugar, pinch of baking powder|Cream butter and sugar, add flour. Shape and bake at 170°C for 15 minutes.
 Shrikhand|500 g curd, ½ cup powdered sugar, cardamom, saffron|Hang curd in cloth in the fridge 6 hours. Whisk with sugar and flavouring. Chill.
 Kankecha shira|1 cup wheat flour, ½ cup ghee, ¾ cup jaggery, 2 cups hot water, cardamom|Roast flour in ghee on low until golden. Add jaggery water carefully and stir until thick.
-Palmpuri|Family recipe|I am not sure of this one, so please add your own method.
+Pazham pori|2 ripe plantains (nendran), ¾ cup maida, 1 tbsp rice flour, 1 tbsp sugar, pinch of turmeric and salt, water, oil|Make a smooth, thick batter. Slice plantains lengthwise, dip in batter and fry on medium heat until golden.
 Fruit milkshake|2 cups cold milk, 1 cup fruit, sugar|Blend until smooth.
 Dates milkshake|2 cups milk, 6 seeded dates|Soak dates in warm milk 15 minutes, chill and blend.
 Oreo chocolate milkshake|2 cups cold milk, 6 Oreos, 1 tbsp chocolate syrup|Blend until smooth.
@@ -199,6 +204,36 @@ render();
 const again=document.querySelector(`[data-a="${a}"][data-v="${v}"]`);if(again)again.focus({preventScroll:true});
 });
 render();
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>#week select,#wtext{width:100%;min-height:44px;font:1rem Mukta,system-ui,sans-serif;background:var(--card);color:var(--ink);border:1.5px solid var(--line);border-radius:10px;padding:6px}#week label{display:block;margin-top:6px}#week h3{margin:18px 0 0}</style>
+<script>
+{
+const DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'],SL={b:'Breakfast',l:'Lunch',d:'Dinner',s:'Snacks'};
+let W={},sure=false;
+try{W=JSON.parse(localStorage.getItem('week'))||{}}catch(e){}
+const save=()=>{try{localStorage.setItem('week',JSON.stringify(W))}catch(e){}};
+const draw=()=>{$('days').innerHTML=DAYS.map(day=>`<h3>${day}</h3>`+Object.entries(SL).map(([m,label])=>`<label>${label}<select data-k="${day}-${m}"><option value="">Not decided</option>${D.filter(d=>d.m.includes(m)).map(d=>`<option${W[day+'-'+m]===d.n?' selected':''}>${d.n}</option>`).join('')}</select></label>`).join('')).join('')};
+$('days').addEventListener('change',e=>{W[e.target.dataset.k]=e.target.value;save()});
+$('week').addEventListener('click',e=>{
+const a=e.target.dataset.w;if(!a)return;
+let msg='';
+if(a==='fill'){for(const m in SL){const all=D.filter(d=>d.m.includes(m)&&!(m==='s'&&d.n.endsWith('chutney')));let pool=[];for(const day of DAYS){const k=day+'-'+m;if(W[k]||!all.length)continue;if(!pool.length){const used=Object.values(W);pool=all.filter(d=>!used.includes(d.n));if(!pool.length)pool=[...all]}W[k]=pool.splice(Math.floor(Math.random()*pool.length),1)[0].n}}save();draw();msg='Empty meals filled. Change any you like.'}
+if(a==='clear'){if(sure){W={};save();draw();msg='Week cleared.'}else msg='Tap “Clear week” again to remove the whole plan.'}
+sure=a==='clear'&&!sure;
+if(a==='pdf'){
+if(!window.jspdf){$('wmsg').textContent='PDF could not load. Check the internet and refresh.';return}
+const doc=new window.jspdf.jsPDF();let y=18;
+doc.setFont('helvetica','bold');doc.setFontSize(18);doc.text('Weekly meals',15,y);y+=12;
+for(const day of DAYS){doc.setFont('helvetica','bold');doc.setFontSize(13);doc.text(day,15,y);y+=6;doc.setFont('helvetica','normal');doc.setFontSize(11);
+for(const[m,label]of Object.entries(SL)){doc.text(label+':',18,y);doc.text(W[day+'-'+m]||'-',48,y);y+=5.5}y+=4}
+doc.save('weekly-meals.pdf');$('wmsg').textContent='PDF made. Look in Downloads.';return}
+if(a==='copy'){const text=DAYS.map(day=>day+'\n'+Object.entries(SL).map(([m,label])=>label+': '+(W[day+'-'+m]||'-')).join('\n')).join('\n\n');
+const manual=()=>{$('wtext').hidden=false;$('wtext').value=text;$('wtext').select();$('wmsg').textContent='Press and hold the text below to copy it.'};
+navigator.clipboard?navigator.clipboard.writeText(text).then(()=>$('wmsg').textContent='Week copied. Paste it in WhatsApp.',manual):manual();return}
+$('wmsg').textContent=msg});
+draw();
+}
 </script>
 </body>
 </html>
